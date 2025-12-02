@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mini Juego - Atrapa la Comida</title>
+<style>
+  body {
+    margin: 0;
+    background: #000;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    color: white;
+    font-family: Arial, sans-serif;
+    touch-action: none;
+  }
+  canvas {
+    background: linear-gradient(180deg, #1d1f27, #2a2f3a, #1d1f27);
+    background-size: 400% 400%;
+    animation: fondo 6s infinite alternate ease-in-out;
+    border: 3px solid #fff;
+    touch-action: none;
+  }
+  @keyframes fondo {
+    0% { background-position: 0% 0%; }
+    100% { background-position: 0% 100%; }
+  }
+  #gameover {
+    position: absolute;
+    background: rgba(0,0,0,0.8);
+    color: white;
+    width: 100%;
+    height: 100%;
+    top: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    font-size: 30px;
+    display: none;
+  }
+  button {
+    font-size: 22px;
+    margin: 10px;
+    padding: 10px 20px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div id="gameover">
+  <p>¡PERDISTE!</p>
+  <button onclick="reiniciarJuego()">Reintentar</button>
+  <button onclick="salir()">Salir</button>
+</div>
+<canvas id="game" width="400" height="600"></canvas>
+<audio id="musica" src="https://files.catbox.moe/0t68c1.mp3" loop></audio>
+<script>
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const musica = document.getElementById("musica");
+  const gameoverScreen = document.getElementById("gameover");
+
+  musica.volume = 0.6;
+  musica.play().catch(()=>{});
+
+  let vidas = 3;
+  let puntos = 0;
+  let gameOver = false;
+
+  const comidas = ["🍎", "🍔", "🍕", "🍌", "🍩", "🍟", "🥦"];
+  const obstaculosEmoji = ["💣", "🔥", "🧨"];
+
+  let jugador = { x: 180, y: 550, size: 50, emoji: "🍽️" };
+  let comida = crearComida();
+  let obstaculo = crearObstaculo();
+
+  function crearComida() {
+    return {
+      x: Math.random() * 360,
+      y: -40,
+      size: 40,
+      speed: 3 + puntos*0.1,
+      emoji: comidas[Math.floor(Math.random() * comidas.length)]
+    };
+  }
+
+  function crearObstaculo() {
+    return {
+      x: Math.random() * 360,
+      y: -60,
+      size: 45,
+      speed: 4 + puntos*0.1,
+      emoji: obstaculosEmoji[Math.floor(Math.random() * obstaculosEmoji.length)]
+    };
+  }
+
+  canvas.addEventListener("mousemove", e => {
+    if (gameOver) return;
+    const rect = canvas.getBoundingClientRect();
+    jugador.x = e.clientX - rect.left - jugador.size/2;
+  });
+
+  canvas.addEventListener("touchmove", e => {
+    if (gameOver) return;
+    const rect = canvas.getBoundingClientRect();
+    jugador.x = e.touches[0].clientX - rect.left - jugador.size/2;
+    e.preventDefault();
+  });
+
+  function caer(elemento, resetCallback) {
+    elemento.y += elemento.speed;
+    if (elemento.y > 600) resetCallback();
+  }
+
+  function resetComida() {
+    comida = crearComida();
+  }
+
+  function resetObstaculo() {
+    obstaculo = crearObstaculo();
+  }
+
+  function activarGameOver() {
+    gameOver = true;
+    gameoverScreen.style.display = "flex";
+    musica.pause();
+  }
+
+  function reiniciarJuego() {
+    location.reload();
+  }
+
+  function salir() {
+    window.close();
+  }
+
+  function colision(a, b) {
+    return a.x < b.x + b.size && a.x + a.size > b.x && a.y < b.y + b.size && a.y + a.size > b.y;
+  }
+
+  function detectarColisiones() {
+    if (colision(jugador, comida)) {
+      puntos++;
+      resetComida();
+    }
+    if (colision(jugador, obstaculo)) {
+      vidas--;
+      resetObstaculo();
+      if (vidas <= 0) activarGameOver();
+    }
+  }
+
+  function dibujarEmoji(emoji, x, y, size) {
+    ctx.font = size + "px Arial";
+    ctx.fillText(emoji, x, y + size);
+  }
+
+  function dibujar() {
+    ctx.clearRect(0, 0, 400, 600);
+
+    dibujarEmoji(comida.emoji, comida.x, comida.y, 40);
+    dibujarEmoji(obstaculo.emoji, obstaculo.x, obstaculo.y, 45);
+    dibujarEmoji(jugador.emoji, jugador.x, jugador.y - 10, 50);
+
+    ctx.fillStyle = 'white';
+    ctx.font = '20px Arial';
+    ctx.fillText('Puntos: ' + puntos, 10, 30);
+    ctx.fillText('Vidas: ' + vidas, 300, 30);
+  }
+
+  function loop() {
+    if (!gameOver) {
+      caer(comida, resetComida);
+      caer(obstaculo, resetObstaculo);
+      detectarColisiones();
+      dibujar();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  loop();
+</script>
+</body>
+</html>
